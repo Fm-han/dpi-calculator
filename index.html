@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DPI/PPI 璁＄畻鍣?/title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #fafafa; min-height: 100vh; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px; margin-bottom: 20px; }
+        h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 20px; color: #333; text-align: center; }
+        .title { font-size: 1.25rem; font-weight: 600; margin-bottom: 16px; color: #333; }
+        label { display: block; margin-bottom: 8px; color: #555; font-weight: 500; }
+        input { border: 1px solid #ddd; border-radius: 4px; padding: 8px 12px; width: 100%; box-sizing: border-box; margin-bottom: 16px; }
+        select { border: 1px solid #ddd; border-radius: 4px; padding: 8px 12px; width: 100%; box-sizing: border-box; margin-bottom: 16px; }
+        button { background: #007bff; color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        button.calc-btn { background: #28a745; width: 100%; padding: 12px; font-size: 1.1rem; }
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .result { background: #f0f7ff; border: 1px solid #007bff; border-radius: 4px; padding: 16px; margin-top: 16px; }
+        .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .result-item { background: #fff; padding: 16px; border-radius: 8px; text-align: center; }
+        .result-label { color: #666; font-size: 0.9rem; margin-bottom: 8px; }
+        .result-value { color: #007bff; font-size: 1.5rem; font-weight: 700; }
+        .result-unit { color: #666; font-size: 0.85rem; margin-left: 4px; }
+        .formula { background: #f8f9fa; padding: 12px; border-radius: 4px; font-family: monospace; font-size: 0.9rem; margin-top: 16px; }
+        .error { color: #dc3545; margin-top: 8px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>DPI/PPI 璁＄畻鍣?/h1>
+        <div class="card">
+            <div class="title">杈撳叆鍙傛暟</div>
+            
+            <label>妯″紡</label>
+            <select id="mode" onchange="updateMode()">
+                <option value="calcDpi">璁＄畻 DPI/PPI</option>
+                <option value="calcPixels">璁＄畻鍍忕礌灏哄</option>
+                <option value="calcPrint">璁＄畻鎵撳嵃灏哄</option>
+            </select>
+            
+            <div id="dpiMode">
+                <div class="input-row">
+                    <div>
+                        <label>瀹藉害 (鍍忕礌)</label>
+                        <input type="number" id="pxWidth" placeholder="鍍忕礌瀹藉害" step="any">
+                    </div>
+                    <div>
+                        <label>楂樺害 (鍍忕礌)</label>
+                        <input type="number" id="pxHeight" placeholder="鍍忕礌楂樺害" step="any">
+                    </div>
+                </div>
+                <div class="input-row">
+                    <div>
+                        <label>瀹藉害 (鑻卞)</label>
+                        <input type="number" id="inWidth" placeholder="鑻卞瀹藉害" step="any">
+                    </div>
+                    <div>
+                        <label>楂樺害 (鑻卞)</label>
+                        <input type="number" id="inHeight" placeholder="鑻卞楂樺害" step="any">
+                    </div>
+                </div>
+            </div>
+            
+            <div id="pixelsMode" style="display:none;">
+                <div class="input-row">
+                    <div>
+                        <label>瀹藉害 (鑻卞)</label>
+                        <input type="number" id="pWidth" placeholder="瀹藉害" step="any">
+                    </div>
+                    <div>
+                        <label>楂樺害 (鑻卞)</label>
+                        <input type="number" id="pHeight" placeholder="楂樺害" step="any">
+                    </div>
+                </div>
+                <label>DPI/PPI</label>
+                <input type="number" id="pDpi" placeholder="濡? 300" step="any">
+            </div>
+            
+            <div id="printMode" style="display:none;">
+                <div class="input-row">
+                    <div>
+                        <label>瀹藉害 (鍍忕礌)</label>
+                        <input type="number" id="rPxWidth" placeholder="鍍忕礌瀹藉害" step="any">
+                    </div>
+                    <div>
+                        <label>楂樺害 (鍍忕礌)</label>
+                        <input type="number" id="rPxHeight" placeholder="鍍忕礌楂樺害" step="any">
+                    </div>
+                </div>
+                <label>DPI/PPI</label>
+                <input type="number" id="rDpi" placeholder="濡? 300" step="any">
+            </div>
+            
+            <button class="calc-btn" onclick="calculate()">璁＄畻</button>
+            
+            <div id="result" class="result" style="display:none;">
+                <div id="resultGrid" class="result-grid"></div>
+            </div>
+            <div id="error" class="error" style="display:none;"></div>
+            
+            <div class="formula" id="formulaDisplay">
+                PPI = 鍍忕礌瀹藉害 / 鑻卞瀹藉害
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="title">甯歌 DPI/PPI 鍙傝€?/div>
+            <p style="color:#666; font-size:0.9rem; line-height:1.6;">
+                <strong>72 PPI</strong>: 缃戦〉鏍囧噯<br>
+                <strong>150 PPI</strong>: 鏅€氭墦鍗?br>
+                <strong>300 PPI</strong>: 楂樿川閲忔墦鍗?br>
+                <strong>600 PPI</strong>: 涓撲笟鍗板埛
+            </p>
+        </div>
+    </div>
+
+    <script>
+        function updateMode() {
+            const mode = document.getElementById('mode').value;
+            document.getElementById('dpiMode').style.display = mode === 'calcDpi' ? 'block' : 'none';
+            document.getElementById('pixelsMode').style.display = mode === 'calcPixels' ? 'block' : 'none';
+            document.getElementById('printMode').style.display = mode === 'calcPrint' ? 'block' : 'none';
+            
+            const formula = document.getElementById('formulaDisplay');
+            if (mode === 'calcDpi') {
+                formula.textContent = 'PPI = 鍍忕礌瀹藉害 / 鑻卞瀹藉害';
+            } else if (mode === 'calcPixels') {
+                formula.textContent = '鍍忕礌 = 鑻卞 脳 DPI';
+            } else {
+                formula.textContent = '鑻卞 = 鍍忕礌 / DPI';
+            }
+            
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+        }
+
+        function calculate() {
+            const mode = document.getElementById('mode').value;
+            const errorDiv = document.getElementById('error');
+            const resultDiv = document.getElementById('result');
+            const resultGrid = document.getElementById('resultGrid');
+            
+            errorDiv.style.display = 'none';
+            resultDiv.style.display = 'none';
+
+            try {
+                let html = '';
+                
+                if (mode === 'calcDpi') {
+                    const pxW = parseFloat(document.getElementById('pxWidth').value);
+                    const pxH = parseFloat(document.getElementById('pxHeight').value);
+                    const inW = parseFloat(document.getElementById('inWidth').value);
+                    const inH = parseFloat(document.getElementById('inHeight').value);
+                    
+                    if ([pxW, pxH, inW, inH].some(isNaN) || inW <= 0 || inH <= 0) throw '璇疯緭鍏ユ湁鏁堢殑鍊?;
+                    
+                    const ppiW = pxW / inW;
+                    const ppiH = pxH / inH;
+                    const ppi = (ppiW + ppiH) / 2;
+                    
+                    html = `
+                        <div class="result-item">
+                            <div class="result-label">姘村钩 PPI</div>
+                            <div class="result-value">${ppiW.toFixed(1)}<span class="result-unit">PPI</span></div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">鍨傜洿 PPI</div>
+                            <div class="result-value">${ppiH.toFixed(1)}<span class="result-unit">PPI</span></div>
+                        </div>
+                        <div class="result-item" style="grid-column: span 2;">
+                            <div class="result-label">骞冲潎 PPI</div>
+                            <div class="result-value">${ppi.toFixed(1)}<span class="result-unit">PPI</span></div>
+                        </div>
+                    `;
+                } else if (mode === 'calcPixels') {
+                    const w = parseFloat(document.getElementById('pWidth').value);
+                    const h = parseFloat(document.getElementById('pHeight').value);
+                    const dpi = parseFloat(document.getElementById('pDpi').value);
+                    
+                    if ([w, h, dpi].some(isNaN) || w <= 0 || h <= 0 || dpi <= 0) throw '璇疯緭鍏ユ湁鏁堢殑鍊?;
+                    
+                    const pxW = w * dpi;
+                    const pxH = h * dpi;
+                    
+                    html = `
+                        <div class="result-item">
+                            <div class="result-label">瀹藉害 (鍍忕礌)</div>
+                            <div class="result-value">${Math.round(pxW)}<span class="result-unit">px</span></div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">楂樺害 (鍍忕礌)</div>
+                            <div class="result-value">${Math.round(pxH)}<span class="result-unit">px</span></div>
+                        </div>
+                        <div class="result-item" style="grid-column: span 2;">
+                            <div class="result-label">鎬诲儚绱?/div>
+                            <div class="result-value">${Math.round(pxW * pxH / 1000000)}<span class="result-unit">MP</span></div>
+                        </div>
+                    `;
+                } else {
+                    const pxW = parseFloat(document.getElementById('rPxWidth').value);
+                    const pxH = parseFloat(document.getElementById('rPxHeight').value);
+                    const dpi = parseFloat(document.getElementById('rDpi').value);
+                    
+                    if ([pxW, pxH, dpi].some(isNaN) || pxW <= 0 || pxH <= 0 || dpi <= 0) throw '璇疯緭鍏ユ湁鏁堢殑鍊?;
+                    
+                    const inW = pxW / dpi;
+                    const inH = pxH / dpi;
+                    
+                    html = `
+                        <div class="result-item">
+                            <div class="result-label">瀹藉害 (鑻卞)</div>
+                            <div class="result-value">${inW.toFixed(2)}<span class="result-unit">in</span></div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">楂樺害 (鑻卞)</div>
+                            <div class="result-value">${inH.toFixed(2)}<span class="result-unit">in</span></div>
+                        </div>
+                        <div class="result-item" style="grid-column: span 2;">
+                            <div class="result-label">瀵硅绾?(鑻卞)</div>
+                            <div class="result-value">${Math.sqrt(inW * inW + inH * inH).toFixed(2)}<span class="result-unit">in</span></div>
+                        </div>
+                    `;
+                }
+                
+                resultGrid.innerHTML = html;
+                resultDiv.style.display = 'block';
+            } catch (e) {
+                errorDiv.textContent = e;
+                errorDiv.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
